@@ -1,0 +1,23 @@
+{
+  "name": "starpets-loopsnare",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test:sim": "node tests/exploit-scan.ts",
+    "test:ghost": "node tests/ghost-test.ts",
+    "test": "node tests/exploit-scan.ts && node tests/ghost-test.ts"
+  },
+  "dependencies": {
+    "three": "^0.181.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/three": "^0.181.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.2.0"
+  }
+}

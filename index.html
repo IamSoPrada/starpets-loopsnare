@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>Starpets: LOOPSNARE // Dual-Pin 3D Arena</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,600;0,700;0,800;0,900;1,800&family=Russo+One&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <canvas id="game" aria-label="Starpets: LOOPSNARE 3D Dual-Pin Arena"></canvas>
+
+    <!-- Split-Screen Touch Zones (Left = Cyan Pin, Right = Amber Pin, Both = Brake, Release = Slingshot) -->
+    <div id="touch-left" class="touch-zone touch-left" aria-hidden="true"></div>
+    <div id="touch-right" class="touch-zone touch-right" aria-hidden="true"></div>
+
+    <!-- In-Game Minimalist High-Contrast Arcade HUD -->
+    <header id="hud" class="hud" hidden>
+      <!-- Top-Left: Timer, Sealed %, Cores, Score -->
+      <div class="hud-top-left">
+        <div class="hud-tile tile-timer" id="hud-timer-tile">
+          <span class="tile-tag" id="hud-time-tag">ЦИКЛ</span>
+          <span class="value" id="hud-time">180</span><span class="unit" id="hud-time-unit">s</span>
+        </div>
+        <div class="hud-tile tile-area">
+          <span class="tile-tag">◆ ПОЛЕ</span>
+          <span class="value" id="hud-area">0.0</span><span class="unit">%</span>
+        </div>
+        <div class="hud-tile tile-cores">
+          <span class="tile-tag">✦ ЯДРА</span>
+          <span class="value" id="hud-cores">0</span>
+        </div>
+        <div class="hud-tile tile-score">
+          <span class="tile-tag">★ ОЧКИ</span>
+          <span class="value" id="hud-score">0</span>
+        </div>
+      </div>
+
+      <!-- Top-Center: Live 2-Button State Pill + Slingshot Charge Meter -->
+      <div class="hud-top-center">
+        <div class="pin-state-bar">
+          <span id="ind-left" class="pin-pill pin-left"><kbd>A</kbd> ЦИАН</span>
+          <span id="ind-center" class="pin-pill pin-mode">ПРАЩА</span>
+          <span id="ind-right" class="pin-pill pin-right">ЯНТАРЬ <kbd>D</kbd></span>
+        </div>
+        <div class="charge-track" aria-hidden="true">
+          <div id="charge-fill" class="charge-fill"></div>
+        </div>
+      </div>
+
+      <!-- Top-Right: Crisp Quick-Action Controls -->
+      <div class="hud-top-right">
+        <button id="btn-menu" class="hud-btn" type="button" title="Меню и настройки (Esc)">
+          <span class="btn-key">ESC</span> МЕНЮ
+        </button>
+        <button id="btn-diff-hud" class="hud-btn" type="button" title="Сменить сложность и перезапустить (K)">
+          <span class="btn-key">K</span> <span id="diff-hud-label">НОРМА</span>
+        </button>
+        <button id="btn-theme-hud" class="hud-btn" type="button" title="Сменить тему арены (B)">
+          <span class="btn-key">B</span> <span id="theme-hud-label">ОБСИДИАН</span>
+        </button>
+        <button id="btn-cam" class="hud-btn" type="button" title="Камера: Tactical / Top-Down / Dynamic (V)">
+          <span class="btn-key">V</span> <span id="cam-label">TACTICAL</span>
+        </button>
+        <button id="btn-audio" class="hud-btn" type="button" title="Звук (M)">
+          <span class="btn-key">M</span> <span id="audio-label">ЗВУК</span>
+        </button>
+        <button id="btn-restart-top" class="hud-btn hud-btn-icon" type="button" title="Мгновенный рестарт (R)">
+          ↻
+        </button>
+      </div>
+    </header>
+
+    <!-- Dynamic Floating Event Banner (Multi-Kills, Overdrive Slingshot, Wave Clear) -->
+    <div id="event-banner" class="event-banner" hidden>
+      <div id="event-title" class="event-title"></div>
+      <div id="event-sub" class="event-sub"></div>
+    </div>
+
+    <!-- Brief 3-Second Onboarding Pill Before First Input -->
+    <div id="first-hint" class="first-hint" hidden>
+      <span class="hint-pill hint-cyan"><kbd>A</kbd>/<kbd>←</kbd> Синий якорь</span>
+      <span class="hint-pill hint-amber"><kbd>D</kbd>/<kbd>→</kbd> Янтарный якорь</span>
+      <span class="hint-pill hint-gold">Отпусти обе → Праща · Зажми обе → Тормоз</span>
+    </div>
+
+    <!-- Open 3D Orbiting Lobby: Left Collapsible Settings Drawer + Bottom-Center START CTA -->
+    <section id="overlay-start" class="overlay overlay-start">
+      <div class="lobby-topbar">
+        <div class="lobby-brand">
+          <div class="menu-kicker">
+            <span class="kicker-dot"></span>
+            <span>DUAL-PIN · 3D ARENA</span>
+          </div>
+          <h1 class="game-logo">
+            <span class="logo-top">STARPETS:</span>
+            <span class="logo-sub">LOOPSNARE</span>
+          </h1>
+          <p class="logo-tagline">Замыкай петли · Запечатывай острова · Береги нить</p>
+          <div id="ghost-badge" class="status-strip" hidden></div>
+        </div>
+
+        <div class="controls-legend">
+          <span><kbd>A</kbd><kbd>←</kbd> СИНИЙ ЯКОРЬ</span>
+          <span><kbd>D</kbd><kbd>→</kbd> ЯНТАРНЫЙ ЯКОРЬ</span>
+          <span><kbd>ОТПУСТИТЬ</kbd> ПРАЩА</span>
+          <span><kbd>ОБЕ</kbd> ТОРМОЗ</span>
+          <span><kbd>R</kbd> РЕСТАРТ</span>
+          <span><kbd>V</kbd> КАМЕРА</span>
+          <span><kbd>B</kbd> ТЕМА</span>
+          <span><kbd>M</kbd> ЗВУК</span>
+        </div>
+      </div>
+
+      <!-- Left-Edge Collapsible Settings Drawer -->
+      <aside id="menu-drawer" class="menu-drawer" aria-label="Настройки игры">
+        <div class="menu-shell">
+          <div class="drawer-header">
+            <span class="drawer-title">⚙ НАСТРОЙКИ АРЕНЫ</span>
+            <button id="btn-drawer-close" class="drawer-close" type="button" title="Свернуть">✕</button>
+          </div>
+
+          <div class="menu-body">
+            <div class="menu-section">
+              <div class="section-label"><span>РЕЖИМ ИГРЫ</span></div>
+              <div class="mode-grid" role="tablist">
+                <button id="btn-mode-classic" class="mode-card active" type="button">
+                  <span class="mode-num num-1">01</span>
+                  <span class="mode-meta">
+                    <strong>КЛАССИКА 180С</strong>
+                    <small>Чистая геометрия · Рекорды · Призрак</small>
+                  </span>
+                </button>
+                <button id="btn-mode-blitz" class="mode-card" type="button">
+                  <span class="mode-num num-2">02</span>
+                  <span class="mode-meta">
+                    <strong>ОХОТНИКИ 90С</strong>
+                    <small>Наводящиеся ядра · Быстрый темп</small>
+                  </span>
+                </button>
+                <button id="btn-mode-endless" class="mode-card" type="button">
+                  <span class="mode-num num-3">03</span>
+                  <span class="mode-meta">
+                    <strong>ДЗЕН-ПОЛИГОН</strong>
+                    <small>Бесконечные этапы · Порог 62% поля</small>
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <div class="menu-section">
+              <div class="section-label">
+                <span>СЛОЖНОСТЬ</span>
+                <strong id="diff-active-name" class="section-val">Норма</strong>
+              </div>
+              <div class="chip-row">
+                <button id="btn-diff-chill" class="chip diff-chill" type="button">ЛАЙТ</button>
+                <button id="btn-diff-normal" class="chip diff-normal active" type="button">НОРМА</button>
+                <button id="btn-diff-hard" class="chip diff-hard" type="button">ЭКСТРИМ</button>
+              </div>
+            </div>
+
+            <div class="menu-section">
+              <div class="section-label">
+                <span>АРЕНА / СИД</span>
+                <strong id="seed-subtitle" class="section-val">Кольцо 5 ядер</strong>
+              </div>
+              <button id="btn-seed" class="btn-secondary btn-wide" type="button">Арена #1 · Резонанс</button>
+            </div>
+
+            <div class="menu-section">
+              <div class="section-label">
+                <span>ВИЗУАЛЬНАЯ ТЕМА</span>
+                <strong id="theme-active-name" class="section-val">Обсидиан</strong>
+              </div>
+              <div class="chip-row">
+                <button id="btn-theme-obsidian" class="chip active" type="button">◆ ОБСИДИАН</button>
+                <button id="btn-theme-alabaster" class="chip" type="button">☀ АЛЕБАСТР</button>
+                <button id="btn-theme-jade" class="chip" type="button">❖ КИОТО</button>
+              </div>
+            </div>
+
+            <div class="menu-section">
+              <div class="section-label">
+                <span>КАМЕРА</span>
+                <strong id="cam-active-name" class="section-val">Tactical</strong>
+              </div>
+              <div class="chip-row">
+                <button id="btn-cam-tactical" class="chip active" type="button">TACTICAL</button>
+                <button id="btn-cam-topdown" class="chip" type="button">TOP-DOWN</button>
+                <button id="btn-cam-dynamic" class="chip" type="button">DYNAMIC</button>
+              </div>
+            </div>
+
+            <div class="menu-section rules-box">
+              <div class="section-label"><span>КАК ИГРАТЬ (3 СЕКУНДЫ)</span></div>
+              <p>
+                Зажми <b>A</b> или <b>D</b> — забьёшь якорь и закрутишь циркуль. Отпусти обе —
+                выстрелишь <b>пращей</b> по касательной. Пересеки собственный след —
+                петля станет <b>островом</b> и уничтожит все ядра внутри!
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <button
+          id="btn-drawer-tab"
+          class="drawer-tab"
+          type="button"
+          aria-expanded="false"
+          aria-controls="menu-drawer"
+          title="Настройки арены"
+        >
+          <span class="drawer-tab-icon">⚙</span>
+          <span class="drawer-tab-label">НАСТРОЙКИ</span>
+          <span id="drawer-tab-arrow" class="drawer-tab-arrow">▸</span>
+        </button>
+      </aside>
+
+      <!-- Bottom-Center: Quick Difficulty Pill + Iconic Start Button -->
+      <div class="start-dock">
+        <div class="lobby-diff-bar" role="radiogroup" aria-label="Уровень сложности">
+          <button id="btn-lobby-diff-chill" class="diff-pill diff-chill" type="button">ЛАЙТ</button>
+          <button id="btn-lobby-diff-normal" class="diff-pill diff-normal active" type="button">НОРМА</button>
+          <button id="btn-lobby-diff-hard" class="diff-pill diff-hard" type="button">ЭКСТРИМ</button>
+        </div>
+        <div id="lobby-diff-sub" class="lobby-diff-sub">Сбалансированный драйв · умеренные ядра</div>
+        <button id="btn-start" class="btn-cta btn-cta-hero" type="button">СТАРТ</button>
+      </div>
+    </section>
+
+    <!-- Instant Debrief Modal (Snap or Time Up — press A / D / R / Space to restart in <0.3s!) -->
+    <section id="overlay-finish" class="overlay overlay-modal" hidden>
+      <div id="debrief-card" class="debrief-card">
+        <div class="debrief-banner">
+          <div id="finish-eyebrow" class="eyebrow">НИТЬ ПОРВАНА</div>
+          <div class="finish-headline">
+            <span id="finish-main-val">0.0</span><span id="finish-main-unit" class="finish-unit">%</span>
+          </div>
+          <div id="finish-subline" class="finish-subline">ЗАПЕЧАТАНО ПОЛЯ</div>
+        </div>
+        <div class="debrief-body">
+          <div class="stat-grid">
+            <div class="stat-cell">
+              <span class="stat-lbl">★ ОЧКИ</span>
+              <strong id="fin-score" class="stat-val accent-gold">0</strong>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-lbl">✦ ЯДРА</span>
+              <strong id="fin-cores" class="stat-val accent-cyan">0</strong>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-lbl">◆ ПЕТЛИ</span>
+              <strong id="fin-loops" class="stat-val">0</strong>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-lbl">⏱ ВРЕМЯ</span>
+              <strong id="fin-time" class="stat-val">0.0s</strong>
+            </div>
+          </div>
+
+          <div class="badge-row">
+            <span id="finish-pb" class="badge badge-pb" hidden>★ НОВЫЙ РЕКОРД!</span>
+            <span id="finish-best-loop" class="badge badge-muted"></span>
+          </div>
+
+          <div class="debrief-actions">
+            <button id="btn-retry" class="btn-cta" type="button">ЕЩЁ РАЗ! (A/D/R)</button>
+            <button id="btn-next-seed" class="btn-secondary" type="button">АРЕНА +</button>
+            <button id="btn-finish-menu" class="btn-secondary" type="button">МЕНЮ</button>
+          </div>
+
+          <div class="share-row">
+            <button id="btn-copy-url" class="btn-ghost" type="button">🔗 СКОПИРОВАТЬ URL ПРИЗРАКА</button>
+            <span id="url-meta" class="url-meta"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
