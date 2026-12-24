@@ -1,4 +1,4 @@
-name: Deploy Starpets: LOOPSNARE to GitHub Pages
+name: 'Deploy Starpets: LOOPSNARE to GitHub Pages'
 
 on:
   push:
