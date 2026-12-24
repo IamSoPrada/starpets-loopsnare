@@ -1,13 +1,28 @@
 /**
- * Studio-Grade Procedural Web Audio Engine for LOOP SNARE // DUAL-PIN.
- * - Zero external audio files (zero broken URLs, 0 ms boot).
- * - Rich crystalline Lydian chords on loop closure (scaling with area & multi-core kills).
- * - Crisp tactile magnetic pin thuds, velocity-filtered slingshot air-whoosh,
- *   metallic deflection pings, and dramatic glass-wire snap on trail cut.
- * - Gentle breathing ambient tension synth bed + full mute parity (100% playable silent!).
+ * Dynamic Electronic Music + Procedural Tactile SFX Engine for Starpets: LOOPSNARE.
+ * - Streams real studio-produced CC-BY 4.0 synthwave/electronic tracks
+ *   (`neon_laser_horizon.mp3` & `newer_wave.mp3` by Kevin MacLeod) routed through
+ *   live Web Audio dynamic filters (warm & muffled in Lobby/Debrief, crystal-clear
+ *   at full spectrum during gameplay, brief duck on trail snap so SFX cut through).
+ * - Preserves crisp procedural Web Audio tactile SFX (magnetic pin thuds,
+ *   velocity-filtered slingshot whoosh, Lydian closure chords, wire-snap).
+ * - 100% playable in mute (`M`), track switchable (`T`).
  */
 
 import type { SimEvent, SimState } from './sim.ts';
+
+export type MusicTrack = 'neon' | 'wave';
+
+export const MUSIC_TRACK_INFO: Record<MusicTrack, { label: string; url: string }> = {
+  neon: {
+    label: 'NEON HORIZON',
+    url: './assets/audio/neon_laser_horizon.mp3',
+  },
+  wave: {
+    label: 'NEWER WAVE',
+    url: './assets/audio/newer_wave.mp3',
+  },
+};
 
 // C Lydian pentatonic / extended crystal frequencies (Hz)
 const LYDIAN_SCALE = [
@@ -29,17 +44,45 @@ export class LoopSnareAudio {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private sfxGain: GainNode | null = null;
-  private padGain: GainNode | null = null;
-  private padFilter: BiquadFilterNode | null = null;
+  private musicGain: GainNode | null = null;
+  private musicFilter: BiquadFilterNode | null = null;
+  private musicHpFilter: BiquadFilterNode | null = null;
+  private musicEl: HTMLAudioElement | null = null;
+  private musicTrack: MusicTrack = 'neon';
   private spinOsc: OscillatorNode | null = null;
   private spinGain: GainNode | null = null;
   private noiseBuffer: AudioBuffer | null = null;
 
   private enabled = false;
   private userMuted = false;
+  private duckTimer = 0;
 
   get isEnabled(): boolean {
     return this.enabled;
+  }
+
+  get currentTrack(): MusicTrack {
+    return this.musicTrack;
+  }
+
+  setTrack(track: MusicTrack): void {
+    if (this.musicTrack === track) return;
+    this.musicTrack = track;
+    if (this.musicEl) {
+      const wasPlaying = this.enabled;
+      this.musicEl.pause();
+      this.musicEl.src = MUSIC_TRACK_INFO[track].url;
+      this.musicEl.currentTime = 0;
+      if (wasPlaying) {
+        void this.musicEl.play().catch(() => {});
+      }
+    }
+  }
+
+  cycleTrack(): MusicTrack {
+    const next: MusicTrack = this.musicTrack === 'neon' ? 'wave' : 'neon';
+    this.setTrack(next);
+    return next;
   }
 
   enableAutoIfUnset(): boolean {
@@ -63,7 +106,14 @@ export class LoopSnareAudio {
         void this.ctx.resume();
       }
       if (this.masterGain) {
-        this.masterGain.gain.setTargetAtTime(on ? 0.78 : 0.0, this.ctx.currentTime, 0.05);
+        this.masterGain.gain.setTargetAtTime(on ? 0.84 : 0.0, this.ctx.currentTime, 0.05);
+      }
+    }
+    if (this.musicEl) {
+      if (on) {
+        void this.musicEl.play().catch(() => {});
+      } else {
+        this.musicEl.pause();
       }
     }
   }
@@ -77,13 +127,13 @@ export class LoopSnareAudio {
     const ctx = new AudioCtx();
     this.ctx = ctx;
 
-    // Master compressor so multi-core explosions stay punchy and clean
+    // Master dynamics compressor so studio electronic music + punchy SFX glue cleanly
     const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -14;
-    comp.knee.value = 18;
-    comp.ratio.value = 6;
-    comp.attack.value = 0.004;
-    comp.release.value = 0.16;
+    comp.threshold.value = -13;
+    comp.knee.value = 16;
+    comp.ratio.value = 5;
+    comp.attack.value = 0.003;
+    comp.release.value = 0.14;
 
     const master = ctx.createGain();
     master.gain.value = 0;
@@ -96,7 +146,7 @@ export class LoopSnareAudio {
     sfx.connect(master);
     this.sfxGain = sfx;
 
-    // White noise buffer for crisp filtered whooshes & snaps
+    // White noise buffer for crisp filtered slingshot whooshes & snaps
     const len = ctx.sampleRate * 1.5;
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
     const ch = buf.getChannelData(0);
@@ -105,34 +155,39 @@ export class LoopSnareAudio {
     }
     this.noiseBuffer = buf;
 
-    // Subtle warm minimal ambient pad (two detuned triangles through lowpass)
-    const padFilter = ctx.createBiquadFilter();
-    padFilter.type = 'lowpass';
-    padFilter.frequency.value = 320;
-    padFilter.Q.value = 1.4;
+    // Studio Electronic Music Stream routed through live Web Audio dynamic filters
+    const musicEl = new Audio(MUSIC_TRACK_INFO[this.musicTrack].url);
+    musicEl.loop = true;
+    musicEl.preload = 'auto';
+    musicEl.crossOrigin = 'anonymous';
 
-    const padGain = ctx.createGain();
-    padGain.gain.value = 0.075;
-    padFilter.connect(padGain);
-    padGain.connect(master);
-    this.padFilter = padFilter;
-    this.padGain = padGain;
+    const musicHp = ctx.createBiquadFilter();
+    musicHp.type = 'highpass';
+    musicHp.frequency.value = 26;
 
-    for (const [freq, detune] of [
-      [65.41, -4], // C2
-      [130.81, 5], // C3
-      [196.0, -3], // G3
-    ] as const) {
-      const osc = ctx.createOscillator();
-      osc.type = 'triangle';
-      osc.frequency.value = freq;
-      osc.detune.value = detune;
-      const g = ctx.createGain();
-      g.gain.value = freq < 100 ? 0.55 : 0.28;
-      osc.connect(g);
-      g.connect(padFilter);
-      osc.start();
+    const musicLp = ctx.createBiquadFilter();
+    musicLp.type = 'lowpass';
+    musicLp.frequency.value = 1400;
+    musicLp.Q.value = 0.9;
+
+    const musicGain = ctx.createGain();
+    musicGain.gain.value = 0.36;
+
+    try {
+      const mediaSrc = ctx.createMediaElementSource(musicEl);
+      mediaSrc.connect(musicHp);
+      musicHp.connect(musicLp);
+      musicLp.connect(musicGain);
+      musicGain.connect(master);
+    } catch {
+      // Fallback if MediaElementSource cannot attach
+      musicEl.volume = 0.34;
     }
+
+    this.musicEl = musicEl;
+    this.musicHpFilter = musicHp;
+    this.musicFilter = musicLp;
+    this.musicGain = musicGain;
 
     // Continuous subtle velocity-mapped magnetic spin hum
     const spinOsc = ctx.createOscillator();
@@ -151,11 +206,29 @@ export class LoopSnareAudio {
     if (!this.ctx || !this.enabled) return;
     const now = this.ctx.currentTime;
 
-    // Breathe ambient filter with arena compression & playing state
-    if (this.padFilter && this.padGain) {
-      const tension = isPlaying ? 260 + st.sealedPct * 4.5 + st.charge * 180 : 190;
-      this.padFilter.frequency.setTargetAtTime(tension, now, 0.14);
-      this.padGain.gain.setTargetAtTime(isPlaying ? 0.085 : 0.04, now, 0.2);
+    if (this.duckTimer > 0) {
+      this.duckTimer = Math.max(0, this.duckTimer - 1 / 120);
+    }
+
+    // Dynamic electronic music filter modulation (muffled warm lounge in Lobby -> full energy in Arena!)
+    if (this.musicFilter && this.musicHpFilter && this.musicGain) {
+      const isSnapped = st.phase === 'snapped';
+      const duck = this.duckTimer > 0 ? 0.55 : 1.0;
+
+      const targetCutoff = !isPlaying
+        ? 1100
+        : isSnapped
+          ? 650
+          : st.overdriveTimer > 0
+            ? 19500
+            : 12500 + st.charge * 5500 + st.sealedPct * 40;
+
+      const targetHp = !isPlaying ? 45 : st.overdriveTimer > 0 ? 110 : 28;
+      const targetVol = (!isPlaying ? 0.24 : isSnapped ? 0.16 : 0.42 + st.charge * 0.06) * duck;
+
+      this.musicFilter.frequency.setTargetAtTime(Math.min(20000, targetCutoff), now, 0.12);
+      this.musicHpFilter.frequency.setTargetAtTime(targetHp, now, 0.1);
+      this.musicGain.gain.setTargetAtTime(targetVol, now, 0.08);
     }
 
     // Smooth spin/charge magnetic hum
@@ -165,7 +238,7 @@ export class LoopSnareAudio {
         st.phase === 'playing' &&
         (st.anchorMode === 'left' || st.anchorMode === 'right');
       const targetFreq = (st.anchorMode === 'left' ? 145 : 178) + st.charge * 145;
-      const targetGain = activePivot ? 0.04 + st.charge * 0.065 : 0;
+      const targetGain = activePivot ? 0.032 + st.charge * 0.055 : 0;
       this.spinOsc.frequency.setTargetAtTime(targetFreq, now, 0.04);
       this.spinGain.gain.setTargetAtTime(targetGain, now, 0.045);
     }
@@ -189,6 +262,7 @@ export class LoopSnareAudio {
         this.playSlingshot(ev.intensity, !!ev.overdrive);
         break;
       case 'loop_seal':
+        this.duckTimer = 0.22;
         this.playLoopSeal(ev.areaPct ?? 2, ev.coresKilled ?? 0, !!ev.overdrive);
         break;
       case 'self_cut':
@@ -201,10 +275,12 @@ export class LoopSnareAudio {
         this.playWallBounce(ev.intensity);
         break;
       case 'trail_snap':
+        this.duckTimer = 0.45;
         this.playTrailSnap();
         break;
       case 'wave_clear':
       case 'stage_clear':
+        this.duckTimer = 0.3;
         this.playFanfare(ev.type === 'stage_clear');
         break;
     }
@@ -249,7 +325,6 @@ export class LoopSnareAudio {
     if (!this.ctx || !this.sfxGain || !this.noiseBuffer) return;
     const now = this.ctx.currentTime;
 
-    // Bandpass air whoosh
     const src = this.ctx.createBufferSource();
     src.buffer = this.noiseBuffer;
     const filter = this.ctx.createBiquadFilter();
@@ -270,7 +345,6 @@ export class LoopSnareAudio {
     src.start(now);
     src.stop(now + 0.32);
 
-    // Overdrive harmonic shimmer pluck
     if (overdrive) {
       for (const [f, delay] of [
         [523.25, 0],
@@ -296,7 +370,6 @@ export class LoopSnareAudio {
     if (!this.ctx || !this.sfxGain) return;
     const now = this.ctx.currentTime;
 
-    // Sub bass impact proportional to sealed area & kills
     const sub = this.ctx.createOscillator();
     const subG = this.ctx.createGain();
     sub.type = 'sine';
@@ -309,7 +382,6 @@ export class LoopSnareAudio {
     sub.start(now);
     sub.stop(now + 0.34);
 
-    // Lush crystalline Lydian chord arpeggio!
     const baseIdx = Math.min(5, Math.floor(areaPct / 2.2) + coresKilled);
     const voiceCount = Math.min(5, 2 + coresKilled + (overdrive ? 1 : 0));
     for (let v = 0; v < voiceCount; v++) {
@@ -381,7 +453,6 @@ export class LoopSnareAudio {
     if (!this.ctx || !this.sfxGain || !this.noiseBuffer) return;
     const now = this.ctx.currentTime;
 
-    // Sharp wire/crystal snap transient
     const src = this.ctx.createBufferSource();
     src.buffer = this.noiseBuffer;
     const filt = this.ctx.createBiquadFilter();
@@ -396,7 +467,6 @@ export class LoopSnareAudio {
     src.start(now);
     src.stop(now + 0.2);
 
-    // Dissonant downward glass-tension drop
     for (const [f0, f1] of [
       [415, 110],
       [440, 102],

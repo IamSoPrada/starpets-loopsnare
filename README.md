@@ -5,9 +5,9 @@
 >
 > Данный проект является независимой демонстрационной/пет-разработкой и **никак не связан — ни юридически, ни коммерчески, ни организационно — с компанией StarPets** или какими-либо аффилированными с ней лицами и сервисами. Проект не является официальным продуктом, не спонсируется и не одобряется компанией StarPets. Любые упоминания названия используются исключительно в некоммерческих и демонстрационных целях.
 >
-> **Все исключительные права на исходный код данного репозитория принадлежат его разработчику (автору репозитория).** Вся 3D-геометрия, PBR-текстуры и звук в данном проекте генерируются процедурно (сторонние медиа-ассеты не используются); открытые библиотеки (`three` — MIT, шрифты Google Fonts `Rubik` / `Russo One` — SIL OFL) используются в соответствии с их лицензиями.
+> **Все исключительные права на исходный код данного репозитория принадлежат его разработчику (автору репозитория).** Сторонние музыкальные треки и открытые библиотеки используются в соответствии с их открытыми лицензиями (CC-BY 4.0 / MIT / SIL OFL) и подробно указаны в [ASSETS_CREDIT.md](ASSETS_CREDIT.md).
 >
-> *English notice: This is an independent, non-commercial personal project and is not affiliated with, endorsed by, sponsored by, or legally connected in any way to StarPets or any related company. All source code in this repository is owned by its developer. All 3D geometry, PBR textures, and audio are procedurally generated; open-source dependencies (`three` under MIT, Google Fonts `Rubik` / `Russo One` under SIL OFL) are used under their respective licenses.*
+> *English notice: This is an independent, non-commercial personal project and is not affiliated with, endorsed by, sponsored by, or legally connected in any way to StarPets or any related company. All source code in this repository is owned by its developer. Third-party open-licensed assets are attributed in [ASSETS_CREDIT.md](ASSETS_CREDIT.md).*
 
 **Играть онлайн (GitHub Pages):** https://iamsoprada.github.io/starpets-loopsnare/
 
@@ -20,7 +20,7 @@
 - **Отпустить обе `(0, 0)`** — **Праща (Slingshot)**: рывок по касательной через арену (при заряде ≥ 62% — золотой **Overdrive**!).
 - **Зажать обе `(1, 1)`** — **Двойной магнитный тормоз**: мгновенная остановка без дебаунс-конфликтов.
 - **`R` / `Space`** (или `A`/`D` после обрыва) — мгновенный рестарт (`< 0.3 с`).
-- **`K`** — уровень сложности (`ЛАЙТ` / `НОРМА` / `ЭКСТРИМ`), **`V`** — камера (`Tactical` / `Top-Down` / `Dynamic`), **`B`** — тема (`Обсидиан` / `Алебастр` / `Киото`), **`M`** — звук, **`Esc`** — меню.
+- **`K`** — уровень сложности (`ЛАЙТ` / `НОРМА` / `ЭКСТРИМ`), **`V`** — камера (`Tactical` / `Top-Down` / `Dynamic`), **`B`** — тема (`Обсидиан` / `Алебастр` / `Киото`), **`T`** — переключить электронный трек (`Neon Horizon` / `Newer Wave`), **`M`** — музыка и звук, **`Esc`** — меню.
 
 ## Правило в одну строчку
 
@@ -32,7 +32,7 @@
 - `src/seeds.ts` — 5 детерминированных сидов арены, 3 режима (`Классика 180с`, `Охотники 90с`, `Дзен-полигон`) и 3 уровня сложности (`ЛАЙТ`, `НОРМА`, `ЭКСТРИМ`).
 - `src/ghost.ts` — компактная бинарная RLE-запись призрака в URL `#g=...` и голографический реплей.
 - `src/renderer.ts` — Three.js PBR + процедурный PMREM-свет + `PCFSoftShadowMap` + `UnrealBloomPass` + `ExtrudeGeometry` островов + `InstancedMesh` частицы + диегетическая 180-секундная рамка по периметру.
-- `src/audio.ts` — процедурный Web Audio синтезатор (лидийские аккорды на схлопывание петель, магнитные щелчки, праща, обрыв нити — 100% играбельно и в mute).
+- `src/audio.ts` — электронный саундтрек (`Neon Laser Horizon` и `Newer Wave`, CC-BY 4.0) через динамические Web Audio фильтры (приглушён в меню, раскрывается на арене и в Overdrive) + процедурные тактильные SFX (лидийские аккорды на схлопывание петель, щелчки якорей, праща, разрыв нити; 100% играбельно и в mute).
 - `tests/exploit-scan.ts` и `tests/ghost-test.ts` — headless Node аудит инвариантов, анти-чиза (5 сидов × 3 сложности) и побитовой детерминированности призраков.
 
 ## Запуск и проверка

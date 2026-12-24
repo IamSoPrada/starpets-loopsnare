@@ -5,7 +5,7 @@
  */
 
 import './style.css';
-import { LoopSnareAudio } from './audio.ts';
+import { LoopSnareAudio, MUSIC_TRACK_INFO, type MusicTrack } from './audio.ts';
 import {
   GhostRecorder,
   bakeGhostTrack,
@@ -60,6 +60,8 @@ const btnCam = $('btn-cam');
 const camLabel = $('cam-label');
 const btnAudio = $('btn-audio');
 const audioLabel = $('audio-label');
+const btnTrackHud = $('btn-track-hud');
+const trackHudLabel = $('track-hud-label');
 const btnRestartTop = $('btn-restart-top');
 
 const eventBanner = $('event-banner');
@@ -98,6 +100,9 @@ const btnCamTactical = $('btn-cam-tactical');
 const btnCamTopdown = $('btn-cam-topdown');
 const btnCamDynamic = $('btn-cam-dynamic');
 const camActiveName = $('cam-active-name');
+const btnTrackNeon = $('btn-track-neon');
+const btnTrackWave = $('btn-track-wave');
+const trackActiveName = $('track-active-name');
 
 const overlayFinish = $('overlay-finish');
 const debriefCard = $('debrief-card');
@@ -146,6 +151,7 @@ let keyLeft = false;
 let keyRight = false;
 let touchLeftDown = false;
 let touchRightDown = false;
+let userPickedTrack = false;
 let hasMovedThisRun = false;
 let finishCooldown = 0;
 
@@ -230,6 +236,12 @@ function syncSettingsUI(): void {
   btnCamDynamic.classList.toggle('active', cm === 'dynamic');
 
   audioLabel.textContent = audio.isEnabled ? 'ВКЛ' : 'MUTE';
+  const tr = audio.currentTrack;
+  const trLabel = MUSIC_TRACK_INFO[tr].label;
+  trackHudLabel.textContent = trLabel;
+  trackActiveName.textContent = trLabel;
+  btnTrackNeon.classList.toggle('active', tr === 'neon');
+  btnTrackWave.classList.toggle('active', tr === 'wave');
 }
 
 function getCurrentInput(): InputMask {
@@ -350,6 +362,9 @@ btnDrawerClose.addEventListener('click', () => setDrawerOpen(false));
 
 const setMode = (m: GameMode) => {
   gameMode = m;
+  if (!userPickedTrack) {
+    audio.setTrack(m === 'blitz' ? 'wave' : 'neon');
+  }
   renderer.clearWorld();
   resetSimState(sim, seed, gameMode, difficulty);
   syncSettingsUI();
@@ -423,6 +438,21 @@ btnAudio.addEventListener('click', () => {
   syncSettingsUI();
 });
 
+const pickTrack = (tr: MusicTrack) => {
+  userPickedTrack = true;
+  audio.setTrack(tr);
+  audio.enableAutoIfUnset();
+  syncSettingsUI();
+};
+btnTrackNeon.addEventListener('click', () => pickTrack('neon'));
+btnTrackWave.addEventListener('click', () => pickTrack('wave'));
+btnTrackHud.addEventListener('click', () => {
+  userPickedTrack = true;
+  audio.cycleTrack();
+  audio.enableAutoIfUnset();
+  syncSettingsUI();
+});
+
 btnCopyUrl.addEventListener('click', async () => {
   if (!lastFinishedGhost) return;
   const url = buildGhostUrl(lastFinishedGhost);
@@ -474,6 +504,13 @@ window.addEventListener('keydown', (e) => {
   }
   if (code === 'KeyK') {
     cycleDifficulty(true);
+    return;
+  }
+  if (code === 'KeyT') {
+    userPickedTrack = true;
+    audio.cycleTrack();
+    audio.enableAutoIfUnset();
+    syncSettingsUI();
     return;
   }
   if (code === 'KeyM') {

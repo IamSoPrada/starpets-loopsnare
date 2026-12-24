@@ -69,8 +69,11 @@
         <button id="btn-cam" class="hud-btn" type="button" title="Камера: Tactical / Top-Down / Dynamic (V)">
           <span class="btn-key">V</span> <span id="cam-label">TACTICAL</span>
         </button>
-        <button id="btn-audio" class="hud-btn" type="button" title="Звук (M)">
+        <button id="btn-audio" class="hud-btn" type="button" title="Музыка и звук (M)">
           <span class="btn-key">M</span> <span id="audio-label">ЗВУК</span>
+        </button>
+        <button id="btn-track-hud" class="hud-btn" type="button" title="Переключить электронный трек (T)">
+          <span class="btn-key">T</span> <span id="track-hud-label">NEON HORIZON</span>
         </button>
         <button id="btn-restart-top" class="hud-btn hud-btn-icon" type="button" title="Мгновенный рестарт (R)">
           ↻
@@ -115,7 +118,8 @@
           <span><kbd>R</kbd> РЕСТАРТ</span>
           <span><kbd>V</kbd> КАМЕРА</span>
           <span><kbd>B</kbd> ТЕМА</span>
-          <span><kbd>M</kbd> ЗВУК</span>
+          <span><kbd>T</kbd> ТРЕК</span>
+          <span><kbd>M</kbd> МУЗЫКА</span>
         </div>
       </div>
 
@@ -196,6 +200,17 @@
                 <button id="btn-cam-tactical" class="chip active" type="button">TACTICAL</button>
                 <button id="btn-cam-topdown" class="chip" type="button">TOP-DOWN</button>
                 <button id="btn-cam-dynamic" class="chip" type="button">DYNAMIC</button>
+              </div>
+            </div>
+
+            <div class="menu-section">
+              <div class="section-label">
+                <span>САУНДТРЕК</span>
+                <strong id="track-active-name" class="section-val">Neon Horizon</strong>
+              </div>
+              <div class="chip-row" style="grid-template-columns: repeat(2, 1fr)">
+                <button id="btn-track-neon" class="chip active" type="button">♪ NEON HORIZON</button>
+                <button id="btn-track-wave" class="chip" type="button">♪ NEWER WAVE</button>
               </div>
             </div>
 
